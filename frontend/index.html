@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Harga Silver Real-Time</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; }
+
+    h1 {
+      text-align: center;
+      color: white;
+      font-size: 2.5rem;
+      margin-bottom: 30px;
+      text-shadow: 2px 2px 8px rgba(0,0,0,0.3);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      background: rgba(255,255,255,0.2);
+      padding: 8px;
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 12px 20px;
+      background: transparent;
+      color: white;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .tab-btn.active {
+      background: white;
+      color: #667eea;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    .tab-btn:hover:not(.active) {
+      background: rgba(255,255,255,0.1);
+      border-color: rgba(255,255,255,0.3);
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 25px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+
+    .price-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 2px solid #f0f0f0;
+    }
+
+    .current-price {
+      font-size: 3rem;
+      font-weight: bold;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .price-change {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.2rem;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 8px;
+    }
+
+    .price-change.up { background: #d4edda; color: #155724; }
+    .price-change.down { background: #f8d7da; color: #721c24; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .stat-box {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .stat-label {
+      font-size: 0.9rem;
+      opacity: 0.9;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 1.8rem;
+      font-weight: bold;
+    }
+
+    .chart-container {
+      position: relative;
+      height: 400px;
+      margin-top: 20px;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #667eea;
+      font-size: 1.2rem;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 40px;
+      height: 40px;
+      border: 4px solid rgba(102, 126, 234, 0.3);
+      border-top-color: #667eea;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .update-time {
+      text-align: center;
+      color: #666;
+      font-size: 0.9rem;
+      margin-top: 15px;
+    }
+
+    .btn-refresh {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s;
+      display: block;
+      margin: 20px auto;
+    }
+
+    .btn-refresh:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .prediction-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .prediction-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 15px;
+      background: linear-gradient(90deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+      border-radius: 8px;
+      border-left: 4px solid #667eea;
+    }
+
+    .prediction-date { font-weight: 600; color: #333; }
+    .prediction-price { font-size: 1.3rem; font-weight: bold; color: #667eea; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🪙 Analisis Harga Silver Real-Time</h1>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab('idr')">Silver 1 Gram (IDR)</button>
+      <button class="tab-btn" onclick="showTab('usd')">Silver 1 Oz (USD)</button>
+    </div>
+
+    <div class="card">
+      <div class="price-header">
+        <div>
+          <div style="font-size: 1.1rem; color: #666; margin-bottom: 5px;">Harga Saat Ini</div>
+          <div class="current-price" id="currentPrice">$0.00</div>
+        </div>
+        <div class="price-change" id="priceChange">
+          <span>+0.00%</span>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Tertinggi</div>
+          <div class="stat-value" id="highPrice">$0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Terendah</div>
+          <div class="stat-value" id="lowPrice">$0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Rata-rata</div>
+          <div class="stat-value" id="avgPrice">$0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Volatilitas</div>
+          <div class="stat-value" id="volatility">0.00</div>
+        </div>
+      </div>
+
+      <div class="chart-container">
+        <canvas id="priceChart"></canvas>
+      </div>
+
+      <div class="update-time" id="updateTime">Memuat data...</div>
+      <button class="btn-refresh" onclick="refreshData()">🔄 Refresh Data</button>
+    </div>
+
+    <div class="card">
+      <h2 style="color: #667eea; margin-bottom: 15px;">📈 Prediksi 7 Hari Ke Depan</h2>
+      <div class="prediction-list" id="predictionList">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://127.0.0.1:5000/api';
+    let chart = null;
+    let currentUnit = 'usd';
+    const IDR_RATE = 15700; // 1 USD = 15700 IDR (approx)
+    const OZ_TO_GRAM = 31.1035; // 1 oz = 31.1035 gram
+
+    function showTab(unit) {
+      currentUnit = unit;
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+      refreshData();
+    }
+
+    function convertPrice(usdPerOz) {
+      if (currentUnit === 'idr') {
+        return (usdPerOz / OZ_TO_GRAM) * IDR_RATE;
+      }
+      return usdPerOz;
+    }
+
+    function formatPrice(price) {
+      if (currentUnit === 'idr') {
+        return 'Rp' + price.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      }
+      return '$' + price.toFixed(2);
+    }
+
+    async function loadCurrentPrice() {
+      const res = await fetch(`${API}/silver/current`);
+      const data = await res.json();
+      
+      const price = convertPrice(data.price);
+      document.getElementById('currentPrice').textContent = formatPrice(price);
+      
+      const changeEl = document.getElementById('priceChange');
+      const isUp = data.change >= 0;
+      changeEl.className = 'price-change ' + (isUp ? 'up' : 'down');
+      changeEl.innerHTML = `<span>${isUp ? '▲' : '▼'} ${Math.abs(data.change_percent).toFixed(2)}%</span>`;
+    }
+
+    async function loadStats() {
+      const res = await fetch(`${API}/silver/stats`);
+      const data = await res.json();
+      
+      document.getElementById('highPrice').textContent = formatPrice(convertPrice(data.highest));
+      document.getElementById('lowPrice').textContent = formatPrice(convertPrice(data.lowest));
+      document.getElementById('avgPrice').textContent = formatPrice(convertPrice(data.average));
+      document.getElementById('volatility').textContent = data.volatility.toFixed(2);
+    }
+
+    async function loadChart() {
+      const res = await fetch(`${API}/silver/historical?days=60`);
+      const data = await res.json();
+      
+      const labels = data.map(d => {
+        const date = new Date(d.date);
+        return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+      });
+      
+      const prices = data.map(d => convertPrice(d.price));
+      
+      const ctx = document.getElementById('priceChart').getContext('2d');
+      
+      if (chart) chart.destroy();
+      
+      chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: currentUnit === 'idr' ? 'Harga (IDR/gram)' : 'Harga (USD/oz)',
+            data: prices,
+            borderColor: '#FF9800',
+            backgroundColor: 'rgba(255, 152, 0, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4,
+            pointRadius: 0,
+            pointHoverRadius: 6,
+            pointHoverBackgroundColor: '#FF9800',
+            pointHoverBorderColor: '#fff',
+            pointHoverBorderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(0,0,0,0.8)',
+              padding: 12,
+              titleColor: '#fff',
+              bodyColor: '#fff',
+              displayColors: false,
+              callbacks: {
+                label: (context) => formatPrice(context.parsed.y)
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { maxTicksLimit: 10 }
+            },
+            y: {
+              grid: { color: 'rgba(0,0,0,0.05)' },
+              ticks: {
+                callback: (value) => formatPrice(value)
+              }
+            }
+          }
+        }
+      });
+    }
+
+    async function loadPredictions() {
+      const res = await fetch(`${API}/silver/predict`);
+      const data = await res.json();
+      
+      const html = data.predictions.map(p => {
+        const price = convertPrice(p.price);
+        const date = new Date(p.date);
+        const dateStr = date.toLocaleDateString('id-ID', { 
+          weekday: 'long', 
+          day: 'numeric', 
+          month: 'long' 
+        });
+        
+        return `
+          <div class="prediction-item">
+            <div class="prediction-date">${dateStr}</div>
+            <div class="prediction-price">${formatPrice(price)}</div>
+          </div>
+        `;
+      }).join('');
+      
+      document.getElementById('predictionList').innerHTML = html;
+    }
+
+    async function refreshData() {
+      document.getElementById('updateTime').textContent = 'Memuat data...';
+      
+      await Promise.all([
+        loadCurrentPrice(),
+        loadStats(),
+        loadChart(),
+        loadPredictions()
+      ]);
+      
+      const now = new Date().toLocaleString('id-ID');
+      document.getElementById('updateTime').textContent = `Terakhir diperbarui: ${now}`;
+    }
+
+    // Auto refresh setiap 30 detik
+    setInterval(refreshData, 30000);
+    
+    // Load pertama kali
+    refreshData();
+  </script>
+</body>
+</html>
